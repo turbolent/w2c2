@@ -97,6 +97,17 @@ The default, `0`, omits these guards and their metadata to preserve the unchecke
 Invalid operations in this mode can cause C undefined behavior.
 Compile modules and host code that share runtime objects with the same setting.
 
+Generated C disables multiply-add fusion by default.
+Use the `w2c2_base.h` that ships with the translator, including for forced includes.
+Compile with `-DW2C2_ALLOW_FP_CONTRACTION=1` to allow fusion,
+which may change WebAssembly results.
+
+GCC 4.6 through 4.9 require `-ffp-contract=off`.
+With Clang, use `-ffp-contract=off` in place of `-ffp-contract=fast`.
+If you force-include SIMD intrinsics under `-ffp-contract=fast-honor-pragmas`,
+use `-ffp-contract=off` for both the generated C and any precompiled headers.
+Compile generated and host code separately if they need different settings.
+
 For optimized C++ builds with Clang or GCC,
 use `-fno-finite-loops -DW2C2_LOOP_START=`.
 

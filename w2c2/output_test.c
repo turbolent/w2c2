@@ -2072,10 +2072,18 @@ testIntegerFormatting(void) {
 
 static
 void
-testFPContractPragma(WasmModule* module, WasmFunctionIDs ids) {
-    U32 functionsPerFileValues[] = {0, 1};
+testFPContractPreamble(WasmModule* module, WasmFunctionIDs ids) {
+    static const char preamble[] =
+        "#ifdef W2C2_FP_CONTRACT_OFF\n"
+        "W2C2_FP_CONTRACT_OFF\n"
+        "#endif\n"
+        "#define W2C2_GENERATED_IMPLEMENTATION\n"
+        "#include \"w2c2_base.h\"\n"
+        "#undef W2C2_GENERATED_IMPLEMENTATION\n\n"
+        "#include \"output-test.h\"\n";
     size_t modeIndex;
-    for (modeIndex = 0; modeIndex < sizeof(functionsPerFileValues) / sizeof(functionsPerFileValues[0]); modeIndex++) {
+    for (modeIndex = 0; modeIndex < 2; modeIndex++) {
+        const bool split = modeIndex != 0;
         OutputCapture capture;
         WasmCWriteModuleOptions options;
         size_t fileIndex;
@@ -2084,7 +2092,7 @@ testFPContractPragma(WasmModule* module, WasmFunctionIDs ids) {
 
         captureInitialize(&capture);
         options = captureOptions(&capture);
-        options.functionsPerFile = functionsPerFileValues[modeIndex];
+        options.functionsPerFile = split ? 1 : 0;
         CHECK(wasmCWriteModule(module, "outputTest", options, ids, emptyWasmFunctionIDs));
 
         for (fileIndex = 0; fileIndex < capture.count; fileIndex++) {
@@ -2092,20 +2100,16 @@ testFPContractPragma(WasmModule* module, WasmFunctionIDs ids) {
             const char* text = (const char*)file->bytes;
             if (file->kind == wasmOutputHeader) {
                 headerCount++;
-                CHECK(strstr(text, "FP_CONTRACT") == NULL);
-                CHECK(strstr(text, "fp-contract=off") == NULL);
+                CHECK(strstr(text, "W2C2_GENERATED_IMPLEMENTATION") == NULL);
+                CHECK(strstr(text, "W2C2_FP_CONTRACT_OFF") == NULL);
             } else if (file->kind == wasmOutputC) {
-                const char* headerInclude = strstr(text, "#include \"output-test.h\"");
-                const char* stdcPragma = strstr(text, "#pragma STDC FP_CONTRACT OFF");
-                const char* gccPragma = strstr(text, "#pragma GCC optimize(\"fp-contract=off\")");
                 cFileCount++;
-                CHECK(headerInclude != NULL);
-                CHECK(stdcPragma != NULL && stdcPragma > headerInclude);
-                CHECK(gccPragma != NULL && gccPragma > headerInclude);
+                CHECK(strncmp(text, preamble, sizeof(preamble) - 1) == 0);
+                CHECK(strstr(text + sizeof(preamble) - 1, "#define W2C2_GENERATED_IMPLEMENTATION\n") == NULL);
             }
         }
         CHECK(headerCount == 1);
-        CHECK(cFileCount >= (functionsPerFileValues[modeIndex] == 0 ? 1u : 2u));
+        CHECK(cFileCount == (split ? 1 + ids.length : 1));
         captureFree(&capture);
     }
 }
@@ -2138,7 +2142,7 @@ testOutputs(void) {
     testOutputBuffer();
     testOutputFormatting();
     testIntegerFormatting();
-    testFPContractPragma(module, ids);
+    testFPContractPreamble(module, ids);
     testBorrowedBuffer();
     testAbortedTranslation(module, ids, 1);
     testAbortedTranslation(module, ids, 2);

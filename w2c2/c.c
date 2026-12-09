@@ -6250,34 +6250,23 @@ wasmCWriteBaseInclude(
 static
 W2C2_INLINE
 void
-wasmCWriteIncludes(
+wasmCWriteImplementationPreamble(
     WasmOutput* file,
     const char* headerName
 ) {
-    wasmCWriteBaseInclude(file);
-    wasmOutputString(file, "#include \"");
-    wasmOutputString(file, headerName);
-    wasmOutputString(file, "\"\n\n");
-}
-
-static
-W2C2_INLINE
-void
-wasmCWriteFPContractPragma(
-    WasmOutput* file
-) {
+    /* A forced include can define the pragma before this file is read. */
     wasmOutputString(
         file,
-        "#if defined(__clang__)\n"
-        "#pragma STDC FP_CONTRACT OFF\n"
-        "#elif defined(__GNUC__) && !defined(__INTEL_COMPILER) && !defined(__TINYC__) && (__GNUC__ * 100 + __GNUC_MINOR__ >= 406)\n"
-        "#pragma GCC optimize(\"fp-contract=off\")\n"
-        "#elif defined(_MSC_VER) && _MSC_VER >= 1900\n"
-        "#pragma fp_contract(off)\n"
-        "#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L\n"
-        "#pragma STDC FP_CONTRACT OFF\n"
-        "#endif\n\n"
+        "#ifdef W2C2_FP_CONTRACT_OFF\n"
+        "W2C2_FP_CONTRACT_OFF\n"
+        "#endif\n"
+        "#define W2C2_GENERATED_IMPLEMENTATION\n"
+        "#include \"w2c2_base.h\"\n"
+        "#undef W2C2_GENERATED_IMPLEMENTATION\n\n"
+        "#include \""
     );
+    wasmOutputString(file, headerName);
+    wasmOutputString(file, "\"\n\n");
 }
 
 static
@@ -6823,8 +6812,7 @@ wasmCWriteImplementationFile(
         goto finish;
     }
 
-    wasmCWriteIncludes(file, names->header);
-    wasmCWriteFPContractPragma(file);
+    wasmCWriteImplementationPreamble(file, names->header);
 
     MUST_OR_GOTO (cleanup, wasmCWriteFunctionImplementations(
         file,
@@ -7223,8 +7211,7 @@ wasmCWriteModuleImplementation(
         return false;
     }
 
-    wasmCWriteIncludes(file, names->header);
-    wasmCWriteFPContractPragma(file);
+    wasmCWriteImplementationPreamble(file, names->header);
 
     switch (options.dataSegmentMode) {
         case wasmDataSegmentModeGNULD:

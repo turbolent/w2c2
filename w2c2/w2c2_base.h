@@ -5,6 +5,30 @@
 #define W2C2_RUNTIME_CHECKS 0
 #endif
 
+#ifndef W2C2_ALLOW_FP_CONTRACTION
+#define W2C2_ALLOW_FP_CONTRACTION 0
+#endif
+
+#if !W2C2_ALLOW_FP_CONTRACTION
+#if defined(__clang__)
+#define W2C2_FP_CONTRACT_OFF _Pragma("STDC FP_CONTRACT OFF")
+#elif defined(__GNUC__) && !defined(__INTEL_COMPILER) && !defined(__TINYC__)
+/* GCC 5 first supported -ffp-contract in function-specific options. */
+#if __GNUC__ >= 5
+#define W2C2_FP_CONTRACT_OFF _Pragma("GCC optimize(\"fp-contract=off\")")
+#endif
+#elif defined(_MSC_VER) && _MSC_VER >= 1900
+#define W2C2_FP_CONTRACT_OFF __pragma(fp_contract(off))
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L
+#define W2C2_FP_CONTRACT_OFF _Pragma("STDC FP_CONTRACT OFF")
+#endif
+#endif
+
+/* Apply the pragma before system headers define inline SIMD intrinsics. */
+#if defined(W2C2_GENERATED_IMPLEMENTATION) && defined(W2C2_FP_CONTRACT_OFF)
+W2C2_FP_CONTRACT_OFF
+#endif
+
 #include <stddef.h>
 #include <math.h>
 #include <string.h>
