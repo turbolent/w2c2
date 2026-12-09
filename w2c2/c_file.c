@@ -153,7 +153,8 @@ wasmCOutputNamesInitialize(
     }
 
     names->implementation = outputName;
-    names->split = options.functionsPerFile < module->functions.count || dynamicIDs.length != 0;
+    names->split = perFile < module->functions.count
+        || dynamicIDs.length != 0;
     if (names->split) {
         names->staticCount = staticIDs.length == 0 ? 0 : 1 + (staticIDs.length - 1) / perFile;
         names->dynamicCount = dynamicIDs.length == 0 ? 0 : 1 + (dynamicIDs.length - 1) / perFile;

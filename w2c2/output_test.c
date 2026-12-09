@@ -700,7 +700,7 @@ testDebugLineLookup(void) {
                 CHECK(capture.diagnosticCount == 0);
 
                 for (fileIndex = 0; fileIndex < 4 / functionsPerOutput; fileIndex++) {
-                    const char* name = fileSizes[layout] == 4 ? "output-test.c" : fileNames[fileIndex];
+                    const char* name = functionsPerOutput == 4 ? "output-test.c" : fileNames[fileIndex];
                     U32 expected[16];
                     size_t count = 0;
                     U32 functionOffset;
@@ -939,7 +939,7 @@ testOutputNames(WasmModule* module, WasmFunctionIDs ids) {
         {"m10_outputx54est.s0000000000.c", 1, 0, wasmDataSegmentModeArrays, wasmDiagnosticOutputNameConflict},
         {"m10_outputx54est.s0000000001.c", 1, 0, wasmDataSegmentModeArrays, wasmDiagnosticOutputNameConflict},
         {"M10_OUTPUTX54EST.S0000000000.C", 1, 0, wasmDataSegmentModeArrays, wasmDiagnosticOutputNameConflict},
-        {"m10_outputx54est.s0000000000.c", 0, 0, wasmDataSegmentModeArrays, wasmDiagnosticOutputNameConflict},
+        {"m10_outputx54est.s0000000000.c", 0, 1, wasmDataSegmentModeArrays, wasmDiagnosticOutputNameConflict},
         {"m10_outputx54est.d0000000000.c", 1, 1, wasmDataSegmentModeArrays, wasmDiagnosticOutputNameConflict},
         {"m10_outputx54est.d0000000001.c", 1, 2, wasmDataSegmentModeArrays, wasmDiagnosticOutputNameConflict},
         {"m10_outputx54est.data", 1, 0, wasmDataSegmentModeGNULD, wasmDiagnosticOutputNameConflict},
@@ -963,6 +963,7 @@ testOutputNames(WasmModule* module, WasmFunctionIDs ids) {
         {"question?.c", 1, 0, wasmDataSegmentModeArrays, 0},
         {"question?" "?.c", 1, 0, wasmDataSegmentModeArrays, 0},
         {"m10_outputx54est.s0000000002.c", 1, 0, wasmDataSegmentModeArrays, 0},
+        {"m10_outputx54est.s0000000000.c", 0, 0, wasmDataSegmentModeArrays, 0},
         {"m10_outputx54est.s0000000000.c", 2, 0, wasmDataSegmentModeArrays, 0},
         {"m10_outputx54est.s0000000001.c", 1, 1, wasmDataSegmentModeArrays, 0},
         {"m10_outputx54est.d0000000001.c", 1, 1, wasmDataSegmentModeArrays, 0},

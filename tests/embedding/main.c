@@ -139,6 +139,7 @@ static void
 testSuccess(void) {
     unsigned variant;
     for (variant = 0; variant < 5; variant++) {
+        const WasmBool split = (variant & 2) != 0;
         Capture translated;
         Capture lowLevel;
         WasmCWriteModuleOptions options;
@@ -156,13 +157,13 @@ testSuccess(void) {
         options.pretty = variant & 1 ? 255 : 0;
         options.debug = 255;
         options.multipleModules = variant & 1 ? 255 : 0;
-        options.functionsPerFile = variant & 2 ? 1 : 0;
-        options.threadCount = variant & 2 ? 4 : 0;
-        options.dataSegmentMode = variant & 2 ? wasmDataSegmentModeGNULD : wasmDataSegmentModeArrays;
+        options.functionsPerFile = split ? 1 : 0;
+        options.threadCount = split ? 4 : 0;
+        options.dataSegmentMode = split ? wasmDataSegmentModeGNULD : wasmDataSegmentModeArrays;
         CHECK(wasmTranslate(input, inputLength, "example", &options));
         CHECK(memcmp(input, moduleBytes, sizeof(moduleBytes)) == 0);
         CHECK(translated.errors == 0);
-        CHECK(translated.count == (variant & 2 ? 5U : 2U));
+        CHECK(translated.count == (split ? 5U : 2U));
 
         reader.buffer.data = input;
         reader.buffer.length = inputLength;
@@ -171,11 +172,7 @@ testSuccess(void) {
         CHECK(error == NULL);
         options.output = wasmMemoryOutputProvider(&lowLevel.memory);
         options.diagnostics.context = &lowLevel;
-        if (options.functionsPerFile == 0) {
-            options.functionsPerFile = reader.module->functions.count;
-        }
-        CHECK(wasmFunctionIDsInitialize(reader.module->functions,
-            options.functionsPerFile < reader.module->functions.count, &ids));
+        CHECK(wasmFunctionIDsInitialize(reader.module->functions, split, &ids));
         CHECK(wasmCWriteModule(reader.module, "example", options, ids, emptyWasmFunctionIDs));
         CHECK(lowLevel.errors == 0);
         wasmFunctionIDsFree(&ids);
