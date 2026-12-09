@@ -2070,6 +2070,50 @@ testIntegerFormatting(void) {
     outputBufferFree(&buffer);
 }
 
+static
+void
+testFPContractPreamble(WasmModule* module, WasmFunctionIDs ids) {
+    static const char preamble[] =
+        "#ifdef W2C2_FP_CONTRACT_OFF\n"
+        "W2C2_FP_CONTRACT_OFF\n"
+        "#endif\n"
+        "#define W2C2_GENERATED_IMPLEMENTATION\n"
+        "#include \"w2c2_base.h\"\n"
+        "#undef W2C2_GENERATED_IMPLEMENTATION\n\n"
+        "#include \"output-test.h\"\n";
+    size_t modeIndex;
+    for (modeIndex = 0; modeIndex < 2; modeIndex++) {
+        const bool split = modeIndex != 0;
+        OutputCapture capture;
+        WasmCWriteModuleOptions options;
+        size_t fileIndex;
+        size_t cFileCount = 0;
+        size_t headerCount = 0;
+
+        captureInitialize(&capture);
+        options = captureOptions(&capture);
+        options.functionsPerFile = split ? 1 : 0;
+        CHECK(wasmCWriteModule(module, "outputTest", options, ids, emptyWasmFunctionIDs));
+
+        for (fileIndex = 0; fileIndex < capture.count; fileIndex++) {
+            const CapturedOutput* file = &capture.files[fileIndex];
+            const char* text = (const char*)file->bytes;
+            if (file->kind == wasmOutputHeader) {
+                headerCount++;
+                CHECK(strstr(text, "W2C2_GENERATED_IMPLEMENTATION") == NULL);
+                CHECK(strstr(text, "W2C2_FP_CONTRACT_OFF") == NULL);
+            } else if (file->kind == wasmOutputC) {
+                cFileCount++;
+                CHECK(strncmp(text, preamble, sizeof(preamble) - 1) == 0);
+                CHECK(strstr(text + sizeof(preamble) - 1, "#define W2C2_GENERATED_IMPLEMENTATION\n") == NULL);
+            }
+        }
+        CHECK(headerCount == 1);
+        CHECK(cFileCount == (split ? 1 + ids.length : 1));
+        captureFree(&capture);
+    }
+}
+
 void
 testOutputs(void) {
     WasmModule* module = readOutputModule();
@@ -2098,6 +2142,7 @@ testOutputs(void) {
     testOutputBuffer();
     testOutputFormatting();
     testIntegerFormatting();
+    testFPContractPreamble(module, ids);
     testBorrowedBuffer();
     testAbortedTranslation(module, ids, 1);
     testAbortedTranslation(module, ids, 2);

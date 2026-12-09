@@ -6250,12 +6250,21 @@ wasmCWriteBaseInclude(
 static
 W2C2_INLINE
 void
-wasmCWriteIncludes(
+wasmCWriteImplementationPreamble(
     WasmOutput* file,
     const char* headerName
 ) {
-    wasmCWriteBaseInclude(file);
-    wasmOutputString(file, "#include \"");
+    /* A forced include can define the pragma before this file is read. */
+    wasmOutputString(
+        file,
+        "#ifdef W2C2_FP_CONTRACT_OFF\n"
+        "W2C2_FP_CONTRACT_OFF\n"
+        "#endif\n"
+        "#define W2C2_GENERATED_IMPLEMENTATION\n"
+        "#include \"w2c2_base.h\"\n"
+        "#undef W2C2_GENERATED_IMPLEMENTATION\n\n"
+        "#include \""
+    );
     wasmOutputString(file, headerName);
     wasmOutputString(file, "\"\n\n");
 }
@@ -6803,7 +6812,7 @@ wasmCWriteImplementationFile(
         goto finish;
     }
 
-    wasmCWriteIncludes(file, names->header);
+    wasmCWriteImplementationPreamble(file, names->header);
 
     MUST_OR_GOTO (cleanup, wasmCWriteFunctionImplementations(
         file,
@@ -7202,7 +7211,7 @@ wasmCWriteModuleImplementation(
         return false;
     }
 
-    wasmCWriteIncludes(file, names->header);
+    wasmCWriteImplementationPreamble(file, names->header);
 
     switch (options.dataSegmentMode) {
         case wasmDataSegmentModeGNULD:

@@ -165,6 +165,29 @@ trap-harness-test:
 loop-test:
 	W2C2="$(W2C2)" CXX="$(CXX)" CXXFLAGS="$(CXXFLAGS)" $(PYTHON3) loop_test.py
 
+.PHONY: fp-contract-test fp-contract-simd-test
+FP_CONTRACT_BUILD = ../build/$@
+FP_CONTRACT_COMPILE = $(CC) -O3 -mfma $(FP_CONTRACT_CFLAGS) -I../w2c2 -I. -I$(FP_CONTRACT_BUILD) \
+	fp_contract_test.c $(FP_CONTRACT_BUILD)/fp.c $(LDFLAGS)
+
+fp-contract-test: FP_CONTRACT_WAT = fp_contract_test.wat
+# Exercise the pragma when the compiler preincludes the runtime header.
+fp-contract-test: FP_CONTRACT_CFLAGS = -std=gnu89 -ffp-contract=fast -include w2c2_base.h
+
+fp-contract-simd-test: FP_CONTRACT_WAT = fp_contract_simd_test.wat
+fp-contract-simd-test: FP_CONTRACT_CFLAGS = -std=c99 -ffp-contract=fast-honor-pragmas \
+	$(if $(SIMDE_HEADER),'-DW2C2_SIMDE_HEADER="$(SIMDE_HEADER)"')
+
+# Build these x86-64 tests with contraction enabled.
+fp-contract-test fp-contract-simd-test:
+	mkdir -p $(FP_CONTRACT_BUILD)
+	wat2wasm $(FP_CONTRACT_WAT) -o $(FP_CONTRACT_BUILD)/fp.wasm
+	"$(W2C2)" $(FP_CONTRACT_BUILD)/fp.wasm $(FP_CONTRACT_BUILD)/fp.c
+	$(FP_CONTRACT_COMPILE) -o $(FP_CONTRACT_BUILD)/fp_contract_test$(EXE)
+	$(FP_CONTRACT_BUILD)/fp_contract_test$(EXE)
+	$(FP_CONTRACT_COMPILE) -DW2C2_ALLOW_FP_CONTRACTION=1 -o $(FP_CONTRACT_BUILD)/fp_contract_allow$(EXE)
+	$(FP_CONTRACT_BUILD)/fp_contract_allow$(EXE)
+
 MULTIVALUE_SOURCES = test_multivalue_owner.c test_multivalue_caller.c
 
 test_multivalue$(EXE) test_multivalue_checked$(EXE): CFLAGS += -std=c89

@@ -226,6 +226,9 @@ jobs:
         run: make -C w2c2 -j2
       - name: Test SIMD compilation and execution
         run: make -C tests simd-test
+      - name: Test SIMD floating-point contraction
+        if: matrix.compiler.name == 'clang' && matrix.backend.name == 'avx2' && matrix.optimization == '-O3'
+        run: make -C tests fp-contract-simd-test
 
   checked:
     needs: changes
@@ -256,6 +259,9 @@ jobs:
       - name: Test C++ loop semantics
         if: matrix.optimization == '-O3'
         run: make -C tests loop-test
+      - name: Test floating-point contraction
+        if: matrix.compiler.name == 'gcc' && matrix.optimization == '-O3'
+        run: make -C tests fp-contract-test
 
   linux:
     needs: changes
