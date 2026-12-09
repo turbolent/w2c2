@@ -534,13 +534,11 @@ main(
             goto cleanup;
         }
 
-        if (functionsPerFile == 0) {
-            functionsPerFile = reader.module->functions.count;
-        }
-
         if (!wasmFunctionIDsInitialize(
             reader.module->functions,
-            functionsPerFile < reader.module->functions.count || referenceModulePath != NULL,
+            referenceModulePath != NULL
+                || (functionsPerFile != 0
+                    && functionsPerFile < reader.module->functions.count),
             &functionIDs
         )) {
             fprintf(stderr, "w2c2: failed to allocate function IDs\n");
