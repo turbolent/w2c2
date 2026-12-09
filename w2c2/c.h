@@ -47,6 +47,9 @@ extern "C" {
  * Re-exports return the original imported table.
  * Freeing a table releases its storage, not the objects or instances it references.
  *
+ * Zero functionsPerFile removes the per-file limit.
+ * Dynamic function IDs still require separate implementation files.
+ *
  * Unexpected synchronization or join errors report a thread diagnostic and abort.
  * These fatal diagnostics go to stderr instead of the diagnostic callback.
  * Worker lifetimes cannot be established after such an error,

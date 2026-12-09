@@ -14,7 +14,6 @@ wasmTranslate(
     WasmModuleReaderError* error = NULL;
     WasmFunctionIDs functionIDs = emptyWasmFunctionIDs;
     WasmDiagnosticContext diagnostics = emptyWasmDiagnosticContext;
-    WasmCWriteModuleOptions writeOptions;
     WasmBool result = false;
 
     if (options == NULL) {
@@ -36,20 +35,17 @@ wasmTranslate(
     if (error != NULL) {
         goto cleanup;
     }
-    writeOptions = *options;
-    if (writeOptions.functionsPerFile == 0) {
-        writeOptions.functionsPerFile = reader.module->functions.count;
-    }
     if (!wasmFunctionIDsInitialize(
         reader.module->functions,
-        writeOptions.functionsPerFile < reader.module->functions.count,
+        options->functionsPerFile != 0
+            && options->functionsPerFile < reader.module->functions.count,
         &functionIDs
     )) {
         wasmDiagnosticReportAllocationFailed(&diagnostics);
         goto cleanup;
     }
     result = wasmCWriteModule(
-        reader.module, moduleName, writeOptions,
+        reader.module, moduleName, *options,
         functionIDs, emptyWasmFunctionIDs
     );
 
