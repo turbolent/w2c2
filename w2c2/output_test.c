@@ -2069,6 +2069,46 @@ testIntegerFormatting(void) {
     outputBufferFree(&buffer);
 }
 
+static
+void
+testFPContractPragma(WasmModule* module, WasmFunctionIDs ids) {
+    U32 functionsPerFileValues[] = {0, 1};
+    size_t modeIndex;
+    for (modeIndex = 0; modeIndex < sizeof(functionsPerFileValues) / sizeof(functionsPerFileValues[0]); modeIndex++) {
+        OutputCapture capture;
+        WasmCWriteModuleOptions options;
+        size_t fileIndex;
+        size_t cFileCount = 0;
+        size_t headerCount = 0;
+
+        captureInitialize(&capture);
+        options = captureOptions(&capture);
+        options.functionsPerFile = functionsPerFileValues[modeIndex];
+        CHECK(wasmCWriteModule(module, "outputTest", options, ids, emptyWasmFunctionIDs));
+
+        for (fileIndex = 0; fileIndex < capture.count; fileIndex++) {
+            const CapturedOutput* file = &capture.files[fileIndex];
+            const char* text = (const char*)file->bytes;
+            if (file->kind == wasmOutputHeader) {
+                headerCount++;
+                CHECK(strstr(text, "FP_CONTRACT") == NULL);
+                CHECK(strstr(text, "fp-contract=off") == NULL);
+            } else if (file->kind == wasmOutputC) {
+                const char* headerInclude = strstr(text, "#include \"output-test.h\"");
+                const char* stdcPragma = strstr(text, "#pragma STDC FP_CONTRACT OFF");
+                const char* gccPragma = strstr(text, "#pragma GCC optimize(\"fp-contract=off\")");
+                cFileCount++;
+                CHECK(headerInclude != NULL);
+                CHECK(stdcPragma != NULL && stdcPragma > headerInclude);
+                CHECK(gccPragma != NULL && gccPragma > headerInclude);
+            }
+        }
+        CHECK(headerCount == 1);
+        CHECK(cFileCount >= (functionsPerFileValues[modeIndex] == 0 ? 1u : 2u));
+        captureFree(&capture);
+    }
+}
+
 void
 testOutputs(void) {
     WasmModule* module = readOutputModule();
@@ -2097,6 +2137,7 @@ testOutputs(void) {
     testOutputBuffer();
     testOutputFormatting();
     testIntegerFormatting();
+    testFPContractPragma(module, ids);
     testBorrowedBuffer();
     testAbortedTranslation(module, ids, 1);
     testAbortedTranslation(module, ids, 2);

@@ -6261,6 +6261,26 @@ wasmCWriteIncludes(
 }
 
 static
+W2C2_INLINE
+void
+wasmCWriteFPContractPragma(
+    WasmOutput* file
+) {
+    wasmOutputString(
+        file,
+        "#if defined(__clang__)\n"
+        "#pragma STDC FP_CONTRACT OFF\n"
+        "#elif defined(__GNUC__) && !defined(__INTEL_COMPILER) && !defined(__TINYC__) && (__GNUC__ * 100 + __GNUC_MINOR__ >= 406)\n"
+        "#pragma GCC optimize(\"fp-contract=off\")\n"
+        "#elif defined(_MSC_VER) && _MSC_VER >= 1900\n"
+        "#pragma fp_contract(off)\n"
+        "#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L\n"
+        "#pragma STDC FP_CONTRACT OFF\n"
+        "#endif\n\n"
+    );
+}
+
+static
 void
 wasmCWriteModuleInstanceDeclaration(
     WasmOutput* file,
@@ -6804,6 +6824,7 @@ wasmCWriteImplementationFile(
     }
 
     wasmCWriteIncludes(file, names->header);
+    wasmCWriteFPContractPragma(file);
 
     MUST_OR_GOTO (cleanup, wasmCWriteFunctionImplementations(
         file,
@@ -7203,6 +7224,7 @@ wasmCWriteModuleImplementation(
     }
 
     wasmCWriteIncludes(file, names->header);
+    wasmCWriteFPContractPragma(file);
 
     switch (options.dataSegmentMode) {
         case wasmDataSegmentModeGNULD:
